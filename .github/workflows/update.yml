@@ -1,0 +1,27 @@
+name: Update LeetCode stats
+on:
+  schedule:
+    - cron: "30 0 * * *"   # daily at 06:00 IST
+  workflow_dispatch:        # lets you run it manually too
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch stats
+        run: |
+          curl -s https://leetcode.com/graphql \
+            -H "Content-Type: application/json" \
+            -H "Referer: https://leetcode.com" \
+            -d '{"query":"query($u:String!){matchedUser(username:$u){submitStatsGlobal{acSubmissionNum{difficulty count}}}}","variables":{"u":"21ada17"}}' \
+            -o stats.json
+          cat stats.json
+      - name: Commit
+        run: |
+          git config user.name "stats-bot"
+          git config user.email "bot@users.noreply.github.com"
+          git add stats.json
+          git diff --cached --quiet || git commit -m "update stats"
+          git push
